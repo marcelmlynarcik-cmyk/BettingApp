@@ -1,6 +1,7 @@
 import { Sidebar } from '@/components/sidebar'
 import { RankingTicker } from '@/components/ranking-ticker'
 import { PushNotificationsOnboarding } from '@/components/push-notifications-onboarding'
+import { CzechLocalizer } from '@/components/czech-localizer'
 import { requireProfile } from '@/lib/auth'
 import { normalizeLocale } from '@/lib/i18n'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -162,6 +163,7 @@ export default async function DashboardLayout({
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,#ecfdf5_0%,#f8fafc_30%,#eef2ff_60%,#f8fafc_100%)]">
       <Sidebar locale={locale} />
       <PushNotificationsOnboarding profile={profileInfo} />
+      <CzechLocalizer locale={locale} />
       {/* Mobile: top header + bottom nav spacing */}
       {/* Desktop: left sidebar spacing */}
       <main className="min-h-screen pb-[64px] pt-14 md:ml-64 md:pb-0 md:pt-0">

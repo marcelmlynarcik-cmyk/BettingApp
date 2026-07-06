@@ -1,0 +1,395 @@
+'use client'
+
+import { useEffect } from 'react'
+import type { AppLocale } from '@/lib/i18n'
+
+const EXACT_REPLACEMENTS: Record<string, string> = {
+  'Používateľ': 'Uživatel',
+  'Prehľad': 'Přehled',
+  'Tikety': 'Tikety',
+  'Štatistiky': 'Statistiky',
+  'Sieň slávy': 'Síň slávy',
+  'Financie': 'Finance',
+  'Nastavenia': 'Nastavení',
+  'Odhlásiť': 'Odhlásit',
+  'Sledované tikety pre': 'Sledované tikety pro',
+  'Správa zariadení, jazyka a systémových Web Push notifikácií.': 'Správa zařízení, jazyka a systémových Web Push notifikací.',
+  'Vyber jazyk rozhrania pre svoj Google profil.': 'Vyber jazyk rozhraní pro svůj Google profil.',
+  'Slovenčina': 'Slovenština',
+  'Čeština': 'Čeština',
+  'Uložené': 'Uloženo',
+  'Jazyk sa nepodarilo uložiť': 'Jazyk se nepodařilo uložit',
+  'Transakcie': 'Transakce',
+  'Pridať': 'Přidat',
+  'Pridať transakciu': 'Přidat transakci',
+  'Zaznamenaj vklad alebo výber': 'Zaznamenej vklad nebo výběr',
+  'Zatiaľ žiadne transakcie. Pridaj vklad a začni stávkovať!': 'Zatím žádné transakce. Přidej vklad a začni sázet!',
+  'Typ': 'Typ',
+  'Vklad': 'Vklad',
+  'Výber': 'Výběr',
+  'Stávka': 'Sázka',
+  'Výplata': 'Výplata',
+  'Suma (Kč)': 'Částka (Kč)',
+  'Dátum': 'Datum',
+  'Popis (voliteľné)': 'Popis (volitelné)',
+  'napr. Vklad na účet': 'např. Vklad na účet',
+  'Zrušiť': 'Zrušit',
+  'Pridávam...': 'Přidávám...',
+  'Prehľad pohybov na účte': 'Přehled pohybů na účtu',
+  'Správa tiketov': 'Správa tiketů',
+  'Tu máš všetky otvorené, dnešné aj uzavreté tikety na jednom mieste. Stačí si vybrať filter a pokračovať tam, kde potrebuješ.':
+    'Tady máš všechny otevřené, dnešní i uzavřené tikety na jednom místě. Stačí si vybrat filtr a pokračovat tam, kde potřebuješ.',
+  'Rýchle akcie': 'Rychlé akce',
+  'filtrovanie a pridanie': 'filtrování a přidání',
+  'Pridať nový tiket': 'Přidat nový tiket',
+  'Len otvorené tikety': 'Jen otevřené tikety',
+  'Správa súťaží': 'Správa soutěží',
+  'športy a ligy': 'sporty a ligy',
+  'Uprav si zoznam športov a líg bez odchodu zo stránky.': 'Uprav si seznam sportů a lig bez odchodu ze stránky.',
+  'Všetky': 'Všechny',
+  'Čakajúce': 'Čekající',
+  'Výherné': 'Výherní',
+  'Prehraté': 'Prohrané',
+  'V tejto kategórii zatiaľ nemáš žiadne tikety.': 'V této kategorii zatím nemáš žádné tikety.',
+  'Predchádzajúca': 'Předchozí',
+  'Ďalšia': 'Další',
+  'Správa športov a líg': 'Správa sportů a lig',
+  'Pridávanie, úprava a mazanie bez odchodu zo stránky': 'Přidávání, úprava a mazání bez odchodu ze stránky',
+  'Športy': 'Sporty',
+  'Nový šport': 'Nový sport',
+  'Ligy': 'Ligy',
+  'Nová liga': 'Nová liga',
+  'Vybrať šport': 'Vybrat sport',
+  'URL loga': 'URL loga',
+  'Otvoriť': 'Otevřít',
+  'Uložiť': 'Uložit',
+  'Bez športu': 'Bez sportu',
+  'Výhra': 'Výhra',
+  'Prehra': 'Prohra',
+  'Čaká sa': 'Čeká se',
+  'Čaká': 'Čeká',
+  'Možná výhra': 'Možná výhra',
+  'Šanca tiketu': 'Šance tiketu',
+  'Šanca úspechu tipu': 'Šance úspěchu tipu',
+  'Nedostatok dát': 'Nedostatek dat',
+  'Skryť tipy': 'Skrýt tipy',
+  'Tipér': 'Tipař',
+  'Šport': 'Sport',
+  'Liga': 'Liga',
+  'Nový tiket': 'Nový tiket',
+  'Pridať tiket': 'Přidat tiket',
+  'Podať tiket': 'Vsadit tiket',
+  'Podať tikety': 'Vsadit tikety',
+  'Podávam...': 'Vsázím...',
+  '1 tiket fixne 3 zápasy alebo automatické podanie viacerých tiketov': '1 tiket fixně 3 zápasy nebo automatické podání více tiketů',
+  'Vklad (Kč)': 'Vklad (Kč)',
+  'Počet tiketov': 'Počet tiketů',
+  'Vklad tiket #1 (predvolený)': 'Vklad tiket #1 (výchozí)',
+  'URL tiketu (voliteľné)': 'URL tiketu (volitelné)',
+  '3 zápasy (fixné)': '3 zápasy (fixní)',
+  'Vybrať': 'Vybrat',
+  'Načítavam tipérske štatistiky...': 'Načítám tipařské statistiky...',
+  'Vyplň tipéra, kurz, šport a ligu.': 'Vyplň tipaře, kurz, sport a ligu.',
+  'Vygenerované tikety': 'Vygenerované tikety',
+  'Celkový kurz': 'Celkový kurz',
+  'Načítavam...': 'Načítám...',
+  'Upraviť tiket': 'Upravit tiket',
+  'Kompletná editácia tiketu a tipov': 'Kompletní editace tiketu a tipů',
+  'Zmazať tiket': 'Smazat tiket',
+  'Mažem...': 'Mažu...',
+  'Ukladám...': 'Ukládám...',
+  'Uložiť zmeny': 'Uložit změny',
+  'Externý odkaz': 'Externí odkaz',
+  'Zobraziť originál tiketu u stávkovej kancelárie': 'Zobrazit originál tiketu u sázkové kanceláře',
+  'História zmien': 'Historie změn',
+  'Zatiaľ žiadne zaznamenané zmeny.': 'Zatím žádné zaznamenané změny.',
+  'Súhrn tiketu': 'Souhrn tiketu',
+  'Žiadne tipy pre tento tiket.': 'Žádné tipy pro tento tiket.',
+  'Všetko OK': 'Všechno OK',
+  'Všetko OK (Výhra)': 'Všechno OK (Výhra)',
+  'Spracovávam...': 'Zpracovávám...',
+  'Najnovšie tikety': 'Nejnovější tikety',
+  'Zatiaľ žiadne tikety': 'Zatím žádné tikety',
+  'Dnešné a otvorené tikety': 'Dnešní a otevřené tikety',
+  'Nemáš dnešné ani otvorené tikety.': 'Nemáš dnešní ani otevřené tikety.',
+  'Mesačný leaderboard': 'Měsíční leaderboard',
+  'Vývoj bankrollu za posledných 14 dní': 'Vývoj bankrollu za posledních 14 dní',
+  'Zmena za 14 dní': 'Změna za 14 dní',
+  'Rozbehnuté peniaze': 'Rozjeté peníze',
+  'Sľubné otvorené tikety': 'Slibné otevřené tikety',
+  'Najviac sa darí': 'Nejvíc se daří',
+  'Zatiaľ bez dát': 'Zatím bez dat',
+  'Mesačné poradie sa zobrazí, keď budú dáta': 'Měsíční pořadí se zobrazí, až budou data',
+  'Výnos': 'Výnos',
+  'Rýchly stav': 'Rychlý stav',
+  'Dnešný profit': 'Dnešní profit',
+  'Včerajší profit': 'Včerejší profit',
+  'Otvorené tikety': 'Otevřené tikety',
+  'Úspešnosť': 'Úspěšnost',
+  'Výkonnosť tipérov': 'Výkonnost tipařů',
+  'Výkonnosť tipovania': 'Výkonnost sázení',
+  'Pokročilé štatistiky': 'Pokročilé statistiky',
+  'Profesionálny analytický prehľad výkonnosti': 'Profesionální analytický přehled výkonnosti',
+  'Načítanie štatistík zlyhalo': 'Načtení statistik selhalo',
+  'KPI prehľad': 'KPI přehled',
+  'Rozbaľovací súhrn metrík. Prejdi kurzorom na info ikonu pre vysvetlenie.': 'Rozbalovací souhrn metrik. Přejeď kurzorem na info ikonu pro vysvětlení.',
+  'Silné': 'Silné',
+  'Riziko': 'Riziko',
+  'Zisk obdobia': 'Zisk období',
+  'Priemerný vklad': 'Průměrný vklad',
+  'Aktuálny bankroll': 'Aktuální bankroll',
+  'Mesačný zisk / strata': 'Měsíční zisk / ztráta',
+  'Kumulatívny zisk': 'Kumulativní zisk',
+  'Mesačný cashflow': 'Měsíční cashflow',
+  'Kumulatívny cashflow': 'Kumulativní cashflow',
+  'Výplaty': 'Výplaty',
+  'Výbery': 'Výběry',
+  'Stávky': 'Sázky',
+  'Výkon podľa dňa v týždni': 'Výkon podle dne v týdnu',
+  'Výkon podľa kurzových pásiem': 'Výkon podle kurzových pásem',
+  'Výkon podľa dennej intenzity': 'Výkon podle denní intenzity',
+  'Najlepší bucket': 'Nejlepší bucket',
+  'Vzorka dní': 'Vzorek dní',
+  'Odporúčanie': 'Doporučení',
+  'Spoľahlivosť': 'Spolehlivost',
+  'Nízka': 'Nízká',
+  'Stredná': 'Střední',
+  'Vysoká': 'Vysoká',
+  'Aktuálna win séria': 'Aktuální win série',
+  'Aktuálna loss séria': 'Aktuální loss série',
+  'Najdlhšia win séria': 'Nejdelší win série',
+  'Najdlhšia loss séria': 'Nejdelší loss série',
+  'Priemerný výherný kurz': 'Průměrný výherní kurz',
+  'Priemerný prehratý kurz': 'Průměrný prohraný kurz',
+  'Najlepší deň': 'Nejlepší den',
+  'Najslabší deň': 'Nejslabší den',
+  'Najlepší šport/liga podľa tipéra': 'Nejlepší sport/liga podle tipaře',
+  'Top šport': 'Top sport',
+  'Top liga': 'Top liga',
+  'Top 3 výherné tikety': 'Top 3 výherní tikety',
+  'Čistý zisk': 'Čistý zisk',
+  'Výhra (payout)': 'Výhra (payout)',
+  'Mesačná sieň slávy': 'Měsíční síň slávy',
+  'Push notifikácie': 'Push notifikace',
+  'Zapnúť systémové notifikácie': 'Zapnout systémové notifikace',
+  'Zavrieť': 'Zavřít',
+  'Chýba VAPID public key': 'Chybí VAPID public key',
+  'Nepodporované': 'Nepodporované',
+  'Zablokované': 'Zablokované',
+  'Povolené': 'Povoleno',
+  'Povolenie prehliadača aktívne': 'Povolení prohlížeče aktivní',
+  'Nepovolené': 'Nepovoleno',
+  'Push notifikácie sú povolené': 'Push notifikace jsou povolené',
+  'Toto zariadenie je vypnuté': 'Toto zařízení je vypnuté',
+  'Test push odoslaný': 'Test push odeslán',
+  'Nový vklad': 'Nový vklad',
+  'Nový výber': 'Nový výběr',
+  'Nová stávka': 'Nová sázka',
+  'Nová výplata': 'Nová výplata',
+  'Vyhodnotený tiket': 'Vyhodnocený tiket',
+  'Zmena výsledku tipu': 'Změna výsledku tipu',
+  'Mesačný report': 'Měsíční report',
+  'Míľnik v sieni slávy': 'Milník v síni slávy',
+  'Dlho čakajúci tiket': 'Dlouho čekající tiket',
+  'Finančný pohyb': 'Finanční pohyb',
+}
+
+const SUBSTRING_REPLACEMENTS: Array<[string, string]> = [
+  ['pred ', 'před '],
+  [' dňami', ' dny'],
+  [' dní', ' dní'],
+  ['včera', 'včera'],
+  ['dnes', 'dnes'],
+  ['Strana ', 'Strana '],
+  [' z ', ' z '],
+  ['tipov', 'tipů'],
+  ['tiketov', 'tiketů'],
+  ['uzavretých tiketov', 'uzavřených tiketů'],
+  ['Neznámy tipér', 'Neznámý tipař'],
+  ['Neznámy šport', 'Neznámý sport'],
+  ['Neznáma liga', 'Neznámá liga'],
+  ['Neznámy používateľ', 'Neznámý uživatel'],
+  ['Bez popisu', 'Bez popisu'],
+  ['Bez dát', 'Bez dat'],
+  ['Nezaradené', 'Nezařazené'],
+  ['Výherný tiket', 'Výherní tiket'],
+  ['prehratý tiket', 'prohraný tiket'],
+  ['výherný tiket', 'výherní tiket'],
+  ['tiket čaká na ďalšie tipy', 'tiket čeká na další tipy'],
+  ['Mesačný', 'Měsíční'],
+  ['mesačný', 'měsíční'],
+  ['Súčet', 'Součet'],
+  ['súčet', 'součet'],
+  ['Výplaty mínus vklady', 'Výplaty minus vklady'],
+  ['Priebežný vývoj', 'Průběžný vývoj'],
+  ['v zvolenom období', 've zvoleném období'],
+  ['v tomto období', 'v tomto období'],
+  ['Zoradené od najlepšieho výsledku', 'Seřazeno od nejlepšího výsledku'],
+  ['Žiadny tipér', 'Žádný tipař'],
+  ['aspoň', 'alespoň'],
+  ['Najvyšší', 'Nejvyšší'],
+  ['Najdlhšia', 'Nejdelší'],
+  ['Najväčší', 'Největší'],
+  ['Najlepší', 'Nejlepší'],
+  ['Najslabší', 'Nejslabší'],
+  ['Priemerný', 'Průměrný'],
+  ['Uhádnuté', 'Uhodnuté'],
+  ['Počet', 'Počet'],
+  ['výsledkom', 'výsledkem'],
+  ['správnych', 'správných'],
+  ['neúspešných', 'neúspěšných'],
+  ['výherný tip', 'výherní tip'],
+  ['Pokazené tikety', 'Zkažené tikety'],
+  ['Kurzové pásma', 'Kurzová pásma'],
+  ['dennej intenzity', 'denní intenzity'],
+  ['počet podaných tiketov', 'počet podaných tiketů'],
+  ['jeden deň', 'jeden den'],
+  ['Dní:', 'Dní:'],
+  ['deň', 'den'],
+  ['dňa', 'dne'],
+  ['týždni', 'týdnu'],
+  ['Vývoj účtu', 'Vývoj účtu'],
+  ['účte', 'účtu'],
+  ['stávkovať', 'sázet'],
+  ['stávkovania', 'sázení'],
+  ['stávky', 'sázky'],
+  ['Stávka', 'Sázka'],
+  ['Šanca', 'Šance'],
+  ['šanca', 'šance'],
+  ['Úspešnosť', 'Úspěšnost'],
+  ['úspešnosť', 'úspěšnost'],
+  ['Tipér', 'Tipař'],
+  ['tipér', 'tipař'],
+  ['Tipéri', 'Tipaři'],
+  ['tipéri', 'tipaři'],
+  ['Šport', 'Sport'],
+  ['šport', 'sport'],
+  ['Športy', 'Sporty'],
+  ['športy', 'sporty'],
+  ['Pridať', 'Přidat'],
+  ['pridať', 'přidat'],
+  ['Upraviť', 'Upravit'],
+  ['upraviť', 'upravit'],
+  ['Zmazať', 'Smazat'],
+  ['zmazať', 'smazat'],
+  ['Vybrať', 'Vybrat'],
+  ['vybrať', 'vybrat'],
+  ['Otvorené', 'Otevřené'],
+  ['otvorené', 'otevřené'],
+  ['Čakajúce', 'Čekající'],
+  ['čakajúci', 'čekající'],
+  ['Zatiaľ', 'Zatím'],
+  ['zatiaľ', 'zatím'],
+  ['žiadne', 'žádné'],
+  ['Žiadne', 'Žádné'],
+  ['dáta', 'data'],
+  ['Dáta', 'Data'],
+  ['Načítavam', 'Načítám'],
+  ['načítavam', 'načítám'],
+  ['Nepodarilo sa', 'Nepodařilo se'],
+  ['nepodarilo sa', 'nepodařilo se'],
+  ['zlyhalo', 'selhalo'],
+  ['zlyhala', 'selhala'],
+  ['povinný', 'povinný'],
+  ['väčší', 'větší'],
+  ['ďalší', 'další'],
+  ['ďalšie', 'další'],
+  ['ďalšia', 'další'],
+  ['Všetko', 'Všechno'],
+  ['všetky', 'všechny'],
+  ['Všetky', 'Všechny'],
+  ['Súhrn', 'Souhrn'],
+  ['História', 'Historie'],
+  ['Zmena', 'Změna'],
+  ['Výber', 'Výběr'],
+  ['výber', 'výběr'],
+  ['Výbery', 'Výběry'],
+  ['výbery', 'výběry'],
+  ['Suma', 'Částka'],
+  ['voliteľné', 'volitelné'],
+  ['napr.', 'např.'],
+  ['prehliadača', 'prohlížeče'],
+  ['zariadenie', 'zařízení'],
+  ['zariadení', 'zařízení'],
+  ['notifikácie', 'notifikace'],
+  ['Notifikácie', 'Notifikace'],
+  ['odoslaný', 'odeslán'],
+  ['odoslané', 'odeslané'],
+  ['povolené', 'povolené'],
+  ['povoliť', 'povolit'],
+  ['vypnúť', 'vypnout'],
+  ['vypnuté', 'vypnuté'],
+  ['aktívne', 'aktivní'],
+]
+
+function translate(value: string) {
+  const exact = EXACT_REPLACEMENTS[value.trim()]
+  if (exact) {
+    const leading = value.match(/^\s*/)?.[0] ?? ''
+    const trailing = value.match(/\s*$/)?.[0] ?? ''
+    return `${leading}${exact}${trailing}`
+  }
+
+  let next = value
+  for (const [from, to] of SUBSTRING_REPLACEMENTS) {
+    next = next.split(from).join(to)
+  }
+  return next
+}
+
+function shouldSkipNode(node: Node) {
+  const parent = node.parentElement
+  if (!parent) return true
+  return Boolean(parent.closest('script, style, textarea, code, pre, [data-no-localize]'))
+}
+
+function localizeRoot(root: ParentNode) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const textNodes: Text[] = []
+
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text
+    if (!shouldSkipNode(node) && node.nodeValue?.trim()) {
+      textNodes.push(node)
+    }
+  }
+
+  for (const node of textNodes) {
+    const translated = translate(node.nodeValue || '')
+    if (translated !== node.nodeValue) node.nodeValue = translated
+  }
+
+  for (const element of root.querySelectorAll<HTMLElement>('[placeholder], [aria-label], [title]')) {
+    for (const attr of ['placeholder', 'aria-label', 'title']) {
+      const value = element.getAttribute(attr)
+      if (!value) continue
+      const translated = translate(value)
+      if (translated !== value) element.setAttribute(attr, translated)
+    }
+  }
+}
+
+export function CzechLocalizer({ locale }: { locale: AppLocale }) {
+  useEffect(() => {
+    if (locale !== 'cs') return
+
+    const run = () => localizeRoot(document.body)
+    run()
+
+    const observer = new MutationObserver(() => {
+      window.requestAnimationFrame(run)
+    })
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['placeholder', 'aria-label', 'title'],
+    })
+
+    return () => observer.disconnect()
+  }, [locale])
+
+  return null
+}
