@@ -2,6 +2,7 @@ import { Sidebar } from '@/components/sidebar'
 import { RankingTicker } from '@/components/ranking-ticker'
 import { PushNotificationsOnboarding } from '@/components/push-notifications-onboarding'
 import { CzechLocalizer } from '@/components/czech-localizer'
+import { LeaderIntro } from '@/components/leader-intro'
 import { requireProfile } from '@/lib/auth'
 import { normalizeLocale } from '@/lib/i18n'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -164,6 +165,7 @@ export default async function DashboardLayout({
       <Sidebar locale={locale} />
       <PushNotificationsOnboarding profile={profileInfo} />
       <CzechLocalizer locale={locale} />
+      <LeaderIntro items={rankingTickerItems} locale={locale} />
       {/* Mobile: top header + bottom nav spacing */}
       {/* Desktop: left sidebar spacing */}
       <main className="min-h-screen pb-[64px] pt-14 md:ml-64 md:pb-0 md:pt-0">

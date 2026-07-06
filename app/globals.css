@@ -151,8 +151,25 @@
   animation-play-state: paused;
 }
 
+@keyframes leaderIntroProgress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.leader-intro-progress {
+  animation: leaderIntroProgress 2.8s ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ranking-ticker-track {
+    animation: none;
+  }
+
+  .leader-intro-progress {
     animation: none;
   }
 }
