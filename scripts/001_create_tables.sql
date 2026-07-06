@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS leagues (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   sport_id UUID REFERENCES sports(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
+  logo_url TEXT,
+  logo_domain TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { format } from 'date-fns'
 import { cn } from '@/lib/utils'
 import type { Ticket } from '@/lib/types'
+import { LeagueLogo } from '@/components/league-logo'
 import { CheckCircle2, ChevronDown, ChevronUp, Clock, ExternalLink, XCircle } from 'lucide-react'
 
 interface TicketCardProps {
@@ -210,7 +211,14 @@ export function TicketCard({ ticket, expandable = false, showRelativeDate = fals
                 key={prediction.id}
                 className="flex items-center justify-between rounded-xl border border-border/70 bg-white/75 px-3 py-2 shadow-sm backdrop-blur"
               >
-                <div>
+                <div className="flex min-w-0 items-center gap-2">
+                  <LeagueLogo
+                    name={prediction.league?.name || 'Liga'}
+                    logoUrl={prediction.league?.logo_url}
+                    className="h-8 w-8 rounded-lg"
+                    imageClassName="p-1"
+                  />
+                  <div className="min-w-0">
                   <p className="text-xs font-semibold text-card-foreground">{userName}</p>
                   <p className="text-[11px] text-card-foreground/75">
                     {prediction.sport?.name || 'Šport'} • {prediction.league?.name || 'Liga'}
@@ -220,6 +228,7 @@ export function TicketCard({ ticket, expandable = false, showRelativeDate = fals
                       Šanca: {(prediction.estimated_win_probability * 100).toFixed(1)}%
                     </p>
                   )}
+                  </div>
                 </div>
                 <div className="text-right">
                   <p className="text-xs font-bold text-primary">@{Number(prediction.odds || 0).toFixed(2)}</p>

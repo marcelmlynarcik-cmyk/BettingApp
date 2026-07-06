@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { Prediction, User, Sport, League } from '@/lib/types'
+import { LeagueLogo } from '@/components/league-logo'
 import { Edit2, Check, X } from 'lucide-react'
 
 interface PredictionRowProps {
@@ -53,9 +54,11 @@ export function PredictionRow({
   return (
     <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3 shadow-sm transition-all">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary font-black text-muted-foreground text-sm">
-          {prediction.user?.name?.[0] || '?'}
-        </div>
+        <LeagueLogo
+          name={prediction.league?.name || prediction.user?.name || '?'}
+          logoUrl={prediction.league?.logo_url}
+          className="h-10 w-10 rounded-full"
+        />
         <div className="min-w-0">
           <p className="font-bold text-card-foreground text-sm truncate">{prediction.user?.name}</p>
           <div className="flex items-center gap-1.5 mt-0.5">
