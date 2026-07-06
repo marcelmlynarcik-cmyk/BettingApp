@@ -256,7 +256,7 @@
 }
 
 .leader-intro-progress {
-  animation: leaderIntroProgress 6.4s ease-out forwards;
+  animation: leaderIntroProgress 13.6s ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

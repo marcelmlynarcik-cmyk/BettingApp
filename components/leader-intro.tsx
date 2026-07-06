@@ -72,7 +72,7 @@ export function LeaderIntro({ items, locale }: { items: LeaderIntroItem[]; local
         setIsVisible(false)
         document.body.style.overflow = ''
       }, 700)
-    }, 7200)
+    }, 14500)
 
     return () => {
       window.clearTimeout(hideTimer)
@@ -113,9 +113,9 @@ export function LeaderIntro({ items, locale }: { items: LeaderIntroItem[]; local
           type="button"
           onClick={close}
           aria-label={copy.dismiss}
-          className="absolute right-0 top-0 z-10 rounded-full border border-white/15 bg-white/10 p-2 text-white/70 shadow-sm backdrop-blur transition-colors hover:bg-white/15 hover:text-white"
+          className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white text-slate-950 shadow-2xl shadow-black/30 transition-transform hover:scale-105 md:right-0 md:top-0"
         >
-          <X className="h-5 w-5" />
+          <X className="h-6 w-6" />
         </button>
 
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(115deg,rgba(16,185,129,0.18),transparent_34%,rgba(245,158,11,0.16)_66%,transparent)]" />
