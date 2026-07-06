@@ -216,7 +216,7 @@ export function TicketCard({ ticket, expandable = false, showRelativeDate = fals
                     name={prediction.league?.name || 'Liga'}
                     logoUrl={prediction.league?.logo_url}
                     className="h-8 w-8 rounded-lg"
-                    imageClassName="p-1"
+                    imageClassName="p-0.5"
                   />
                   <div className="min-w-0">
                   <p className="text-xs font-semibold text-card-foreground">{userName}</p>

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import type { League, Sport } from '@/lib/types'
 import { notifyError, notifySuccess } from '@/lib/notifications'
 import { LeagueLogo } from '@/components/league-logo'
-import { Pencil, Search, Settings2, Trash2, X } from 'lucide-react'
+import { Pencil, Settings2, Trash2, X } from 'lucide-react'
 
 interface SportsLeaguesManagerProps {
   sports: Sport[]
@@ -35,17 +35,14 @@ export function SportsLeaguesManager({ sports: initialSports, leagues: initialLe
   const [newLeagueName, setNewLeagueName] = useState('')
   const [newLeagueSportId, setNewLeagueSportId] = useState(initialSports[0]?.id || '')
   const [newLeagueLogoUrl, setNewLeagueLogoUrl] = useState('')
-  const [newLeagueLogoDomain, setNewLeagueLogoDomain] = useState('')
   const [editingSport, setEditingSport] = useState<{ id: string; name: string } | null>(null)
   const [editingLeague, setEditingLeague] = useState<{
     id: string
     name: string
     sport_id: string
     logo_url: string
-    logo_domain: string
   } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-  const [isLookingUpLogo, setIsLookingUpLogo] = useState(false)
 
   const sortedSports = useMemo(() => sortByName(sports), [sports])
   const sortedLeagues = useMemo(() => sortByName(leagues), [leagues])
@@ -135,20 +132,18 @@ export function SportsLeaguesManager({ sports: initialSports, leagues: initialLe
     const name = newLeagueName.trim()
     if (!name || !newLeagueSportId) return
     const logoUrl = newLeagueLogoUrl.trim() || null
-    const logoDomain = newLeagueLogoDomain.trim() || null
 
     setIsSaving(true)
     try {
       const payload = await parseApiResponse(await fetch('/api/leagues', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, sport_id: newLeagueSportId, logo_url: logoUrl, logo_domain: logoDomain }),
+        body: JSON.stringify({ name, sport_id: newLeagueSportId, logo_url: logoUrl }),
       }))
 
       setLeagues((prev) => [...prev, payload.league as League])
       setNewLeagueName('')
       setNewLeagueLogoUrl('')
-      setNewLeagueLogoDomain('')
       notifySuccess('Liga pridaná', name)
       refreshData()
     } catch (error) {
@@ -164,7 +159,6 @@ export function SportsLeaguesManager({ sports: initialSports, leagues: initialLe
     const name = editingLeague.name.trim()
     if (!name || !editingLeague.sport_id) return
     const logoUrl = editingLeague.logo_url.trim() || null
-    const logoDomain = editingLeague.logo_domain.trim() || null
 
     setIsSaving(true)
     try {
@@ -175,7 +169,6 @@ export function SportsLeaguesManager({ sports: initialSports, leagues: initialLe
           name,
           sport_id: editingLeague.sport_id,
           logo_url: logoUrl,
-          logo_domain: logoDomain,
         }),
       }))
       const updatedLeague = payload.league as League
@@ -209,42 +202,6 @@ export function SportsLeaguesManager({ sports: initialSports, leagues: initialLe
       notifyError('Liga sa nepodarilo zmazať', error instanceof Error ? error.message : undefined)
     } finally {
       setIsSaving(false)
-    }
-  }
-
-  const handleLookupNewLeagueLogo = async () => {
-    const domain = newLeagueLogoDomain.trim()
-    if (!domain) return
-
-    setIsLookingUpLogo(true)
-    try {
-      const payload = await parseApiResponse(await fetch(`/api/logos/league?domain=${encodeURIComponent(domain)}`))
-      setNewLeagueLogoDomain(payload.domain || domain)
-      setNewLeagueLogoUrl(payload.logo_url || '')
-      notifySuccess('Logo nájdené', payload.domain)
-    } catch (error) {
-      console.error('Logo lookup failed:', error)
-      notifyError('Logo sa nenašlo', error instanceof Error ? error.message : undefined)
-    } finally {
-      setIsLookingUpLogo(false)
-    }
-  }
-
-  const handleLookupEditingLeagueLogo = async () => {
-    if (!editingLeague) return
-    const domain = editingLeague.logo_domain.trim()
-    if (!domain) return
-
-    setIsLookingUpLogo(true)
-    try {
-      const payload = await parseApiResponse(await fetch(`/api/logos/league?domain=${encodeURIComponent(domain)}`))
-      setEditingLeague({ ...editingLeague, logo_domain: payload.domain || domain, logo_url: payload.logo_url || '' })
-      notifySuccess('Logo nájdené', payload.domain)
-    } catch (error) {
-      console.error('Logo lookup failed:', error)
-      notifyError('Logo sa nenašlo', error instanceof Error ? error.message : undefined)
-    } finally {
-      setIsLookingUpLogo(false)
     }
   }
 
@@ -364,22 +321,6 @@ export function SportsLeaguesManager({ sports: initialSports, leagues: initialLe
                       </option>
                     ))}
                   </select>
-                  <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                    <input
-                      value={newLeagueLogoDomain}
-                      onChange={(e) => setNewLeagueLogoDomain(e.target.value)}
-                      placeholder="Doména pre Logo.dev"
-                      className="w-full rounded-xl border border-border/70 bg-white px-3 py-2 text-sm font-semibold text-card-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
-                    />
-                    <button
-                      onClick={handleLookupNewLeagueLogo}
-                      disabled={isSaving || isLookingUpLogo || !newLeagueLogoDomain.trim()}
-                      className="inline-flex items-center justify-center gap-1 rounded-xl border border-border/70 bg-white px-3 py-2 text-xs font-black uppercase tracking-wide text-card-foreground disabled:opacity-60"
-                    >
-                      <Search className="h-3.5 w-3.5" />
-                      Nájsť
-                    </button>
-                  </div>
                   <input
                     value={newLeagueLogoUrl}
                     onChange={(e) => setNewLeagueLogoUrl(e.target.value)}
@@ -419,22 +360,6 @@ export function SportsLeaguesManager({ sports: initialSports, leagues: initialLe
                               </option>
                             ))}
                           </select>
-                          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                            <input
-                              value={editingLeague.logo_domain}
-                              onChange={(e) => setEditingLeague({ ...editingLeague, logo_domain: e.target.value })}
-                              placeholder="Doména pre Logo.dev"
-                              className="w-full rounded-lg border border-border/70 bg-white px-2 py-1 text-sm font-semibold text-slate-900 placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-emerald-400"
-                            />
-                            <button
-                              onClick={handleLookupEditingLeagueLogo}
-                              disabled={isSaving || isLookingUpLogo || !editingLeague.logo_domain.trim()}
-                              className="inline-flex items-center justify-center gap-1 rounded-lg border border-border/70 bg-white px-2 py-1 text-[10px] font-black uppercase text-slate-700 disabled:opacity-60"
-                            >
-                              <Search className="h-3.5 w-3.5" />
-                              Nájsť
-                            </button>
-                          </div>
                           <input
                             value={editingLeague.logo_url}
                             onChange={(e) => setEditingLeague({ ...editingLeague, logo_url: e.target.value })}
@@ -465,7 +390,6 @@ export function SportsLeaguesManager({ sports: initialSports, leagues: initialLe
                                 name: league.name,
                                 sport_id: league.sport_id,
                                 logo_url: league.logo_url || '',
-                                logo_domain: league.logo_domain || '',
                               })}
                               className="rounded-lg border border-border/70 bg-white/80 p-1.5 text-muted-foreground hover:bg-white"
                             >

@@ -20,7 +20,6 @@ export async function PATCH(request: Request, context: RouteContext) {
     const name = toRequiredString(body.name)
     const sportId = toRequiredString(body.sport_id)
     const logoUrl = toOptionalString(body.logo_url)
-    const logoDomain = toOptionalString(body.logo_domain)
 
     if (!id || !name || !sportId) {
       return NextResponse.json({ error: 'Neplatná úprava ligy' }, { status: 400 })
@@ -29,7 +28,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const supabase = createAdminClient()
     const { data: league, error } = await supabase
       .from('leagues')
-      .update({ name, sport_id: sportId, logo_url: logoUrl, logo_domain: logoDomain })
+      .update({ name, sport_id: sportId, logo_url: logoUrl })
       .eq('id', id)
       .select('*')
       .single()

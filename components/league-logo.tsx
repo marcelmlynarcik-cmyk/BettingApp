@@ -42,7 +42,7 @@ export function LeagueLogo({ name, logoUrl, className, imageClassName }: LeagueL
           width={36}
           height={36}
           unoptimized
-          className={cn('h-full w-full object-contain p-1.5', imageClassName)}
+          className={cn('h-full w-full object-contain p-0.5', imageClassName)}
           onError={() => setHasImageError(true)}
         />
       ) : (

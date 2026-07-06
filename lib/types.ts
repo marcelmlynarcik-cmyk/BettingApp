@@ -15,7 +15,6 @@ export interface League {
   sport_id: string
   name: string
   logo_url: string | null
-  logo_domain: string | null
   created_at: string
   sport?: Sport
 }
