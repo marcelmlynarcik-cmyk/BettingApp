@@ -113,7 +113,7 @@ export function LeaderIntro({ items, locale }: { items: LeaderIntroItem[]; local
           type="button"
           onClick={close}
           aria-label={copy.dismiss}
-          className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white text-slate-950 shadow-2xl shadow-black/30 transition-transform hover:scale-105 md:right-0 md:top-0"
+          className="absolute right-4 top-[calc(env(safe-area-inset-top)+1rem)] z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white text-slate-950 shadow-2xl shadow-black/30 transition-transform hover:scale-105 md:right-0 md:top-4"
         >
           <X className="h-6 w-6" />
         </button>
