@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Sidebar } from '@/components/sidebar'
 import { RankingTicker } from '@/components/ranking-ticker'
 import { PushNotificationsOnboarding } from '@/components/push-notifications-onboarding'
@@ -147,6 +148,27 @@ async function getRankingTickerData(): Promise<RankingTickerItem[]> {
   }
 }
 
+function RankingTickerFallback() {
+  return <div className="h-[41px] border-b border-border bg-card/70" />
+}
+
+async function RankingExperience({
+  itemsPromise,
+  locale,
+}: {
+  itemsPromise: Promise<RankingTickerItem[]>
+  locale: ReturnType<typeof normalizeLocale>
+}) {
+  const rankingTickerItems = await itemsPromise
+
+  return (
+    <>
+      <LeaderIntro items={rankingTickerItems} locale={locale} />
+      <RankingTicker items={rankingTickerItems} />
+    </>
+  )
+}
+
 export default async function DashboardLayout({
   children,
 }: {
@@ -154,7 +176,7 @@ export default async function DashboardLayout({
 }) {
   const { profile } = await requireProfile()
   const locale = normalizeLocale(profile.locale)
-  const rankingTickerItems = await getRankingTickerData()
+  const rankingTickerItemsPromise = getRankingTickerData()
   const profileInfo = {
     displayName: profile.display_name || profile.email || 'Používateľ',
     email: profile.email,
@@ -165,11 +187,12 @@ export default async function DashboardLayout({
       <Sidebar locale={locale} />
       <PushNotificationsOnboarding profile={profileInfo} />
       <CzechLocalizer locale={locale} />
-      <LeaderIntro items={rankingTickerItems} locale={locale} />
       {/* Mobile: top header + bottom nav spacing */}
       {/* Desktop: left sidebar spacing */}
       <main className="min-h-screen pb-[64px] pt-14 md:ml-64 md:pb-0 md:pt-0">
-        <RankingTicker items={rankingTickerItems} />
+        <Suspense fallback={<RankingTickerFallback />}>
+          <RankingExperience itemsPromise={rankingTickerItemsPromise} locale={locale} />
+        </Suspense>
         <div className="p-4 md:p-6">
           {children}
         </div>
