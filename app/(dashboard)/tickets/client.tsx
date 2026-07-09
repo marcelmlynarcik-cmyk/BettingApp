@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TicketCard } from '@/components/TicketCard'
 import { AddTicketForm } from '@/components/add-ticket-form'
-import type { Ticket, Prediction, User, Sport, League } from '@/lib/types'
+import type { Ticket, Prediction, User, Sport, League, LeagueUsageCount } from '@/lib/types'
 import { SportsLeaguesManager } from '@/components/sports-leagues-manager'
 import { ArrowRight, Flame, Plus, Sparkles } from 'lucide-react'
 
@@ -12,6 +12,7 @@ interface TicketsPageClientProps {
   users: User[]
   sports: Sport[]
   leagues: League[]
+  leagueUsageCounts: LeagueUsageCount[]
   currentBankroll: number
 }
 
@@ -20,6 +21,7 @@ export function TicketsPageClient({
   users,
   sports,
   leagues,
+  leagueUsageCounts,
   currentBankroll,
 }: TicketsPageClientProps) {
   const [showAddForm, setShowAddForm] = useState(false)
@@ -239,6 +241,7 @@ export function TicketsPageClient({
           users={users}
           sports={sports}
           leagues={leagues}
+          leagueUsageCounts={leagueUsageCounts}
           currentBankroll={currentBankroll}
           onClose={() => setShowAddForm(false)}
         />

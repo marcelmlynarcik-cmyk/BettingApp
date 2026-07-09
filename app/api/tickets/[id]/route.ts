@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { ensureProfileForUser, getCurrentUser } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Ticket } from '@/lib/types'
+import { buildLeagueUsageCounts } from '@/lib/league-popularity'
 import { sendFinanceUpdatePush } from '@/lib/finance-notifications'
 import { insertPredictionAuditLog } from '@/lib/prediction-audit'
 import { sendPushToAllUsersSafe } from '@/lib/push-notifications'
@@ -111,6 +112,7 @@ export async function GET(_request: Request, context: RouteContext) {
       { data: users, error: usersError },
       { data: sports, error: sportsError },
       { data: leagues, error: leaguesError },
+      { data: leagueUsageRows, error: leagueUsageError },
     ] = await Promise.all([
       supabase
         .from('tickets')
@@ -125,6 +127,7 @@ export async function GET(_request: Request, context: RouteContext) {
       supabase.from('users').select('*').order('name', { ascending: true }),
       supabase.from('sports').select('*').order('name', { ascending: true }),
       supabase.from('leagues').select('*').order('name', { ascending: true }),
+      supabase.from('predictions').select('sport_id, league_id'),
     ])
 
     if (ticketError) throw ticketError
@@ -132,8 +135,16 @@ export async function GET(_request: Request, context: RouteContext) {
     if (usersError) throw usersError
     if (sportsError) throw sportsError
     if (leaguesError) throw leaguesError
+    if (leagueUsageError) throw leagueUsageError
 
-    return NextResponse.json({ ticket, predictions: predictions || [], users: users || [], sports: sports || [], leagues: leagues || [] })
+    return NextResponse.json({
+      ticket,
+      predictions: predictions || [],
+      users: users || [],
+      sports: sports || [],
+      leagues: leagues || [],
+      leagueUsageCounts: buildLeagueUsageCounts(leagueUsageRows || []),
+    })
   } catch (error) {
     console.error('Ticket edit data load failed:', error)
     const message = error instanceof Error ? error.message : 'Ticket edit data load failed'

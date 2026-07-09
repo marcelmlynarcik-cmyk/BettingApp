@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { TicketsPageClient } from './client'
-import type { Ticket as TicketType, Prediction, User, Sport, League } from '@/lib/types'
+import type { LeagueUsageCount, Ticket as TicketType, Prediction, User, Sport, League } from '@/lib/types'
+import { buildLeagueUsageCounts } from '@/lib/league-popularity'
 import {
   buildProbabilityIndex,
   estimatePredictionProbability,
@@ -95,6 +96,12 @@ async function getLeagues() {
   return leagues || []
 }
 
+async function getLeagueUsageCounts(): Promise<LeagueUsageCount[]> {
+  const supabase = createAdminClient()
+  const { data: predictions } = await supabase.from('predictions').select('sport_id, league_id')
+  return buildLeagueUsageCounts(predictions || [])
+}
+
 async function getCurrentBankroll() {
   const supabase = createAdminClient()
 
@@ -111,11 +118,12 @@ async function getCurrentBankroll() {
 }
 
 export default async function TicketsPage() {
-  const [tickets, users, sports, leagues, currentBankroll] = await Promise.all([
+  const [tickets, users, sports, leagues, leagueUsageCounts, currentBankroll] = await Promise.all([
     getTickets(),
     getUsers(),
     getSports(),
     getLeagues(),
+    getLeagueUsageCounts(),
     getCurrentBankroll(),
   ])
 
@@ -125,6 +133,7 @@ export default async function TicketsPage() {
       users={users}
       sports={sports}
       leagues={leagues}
+      leagueUsageCounts={leagueUsageCounts}
       currentBankroll={currentBankroll}
     />
   )

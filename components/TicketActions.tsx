@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { notifyError, notifySuccess } from '@/lib/notifications'
+import { orderLeaguesByPopularity } from '@/lib/league-popularity'
 import { Edit2, Loader2, Trash2, X } from 'lucide-react'
-import type { League, Prediction, Sport, Ticket, User } from '@/lib/types'
+import type { League, LeagueUsageCount, Prediction, Sport, Ticket, User } from '@/lib/types'
 
 interface TicketActionsProps {
   ticketId: string
@@ -25,6 +26,7 @@ type TicketEditPayload = {
   users: User[]
   sports: Sport[]
   leagues: League[]
+  leagueUsageCounts: LeagueUsageCount[]
 }
 
 export function TicketActions({ ticketId, description }: TicketActionsProps) {
@@ -35,6 +37,7 @@ export function TicketActions({ ticketId, description }: TicketActionsProps) {
   const [users, setUsers] = useState<User[]>([])
   const [sports, setSports] = useState<Sport[]>([])
   const [leagues, setLeagues] = useState<League[]>([])
+  const [leagueUsageCounts, setLeagueUsageCounts] = useState<LeagueUsageCount[]>([])
   const [ticketForm, setTicketForm] = useState<EditableTicket>({
     date: '',
     stake: 0,
@@ -46,8 +49,7 @@ export function TicketActions({ ticketId, description }: TicketActionsProps) {
   const supabase = createClient()
 
   const getLeaguesForSport = (sportId: string | null) => {
-    if (!sportId) return []
-    return leagues.filter((league) => league.sport_id === sportId)
+    return orderLeaguesByPopularity(leagues, sportId, leagueUsageCounts)
   }
 
   const updatePrediction = (
@@ -75,7 +77,14 @@ export function TicketActions({ ticketId, description }: TicketActionsProps) {
         throw new Error(errorMessage || 'Ticket edit data load failed')
       }
 
-      const { ticket, predictions, users: usersData, sports: sportsData, leagues: leaguesData } = payload as TicketEditPayload
+      const {
+        ticket,
+        predictions,
+        users: usersData,
+        sports: sportsData,
+        leagues: leaguesData,
+        leagueUsageCounts: leagueUsageCountsData,
+      } = payload as TicketEditPayload
       if (!ticket) throw new Error('Ticket not found')
 
       setTicketForm({
@@ -98,6 +107,7 @@ export function TicketActions({ ticketId, description }: TicketActionsProps) {
       setUsers((usersData || []) as User[])
       setSports((sportsData || []) as Sport[])
       setLeagues((leaguesData || []) as League[])
+      setLeagueUsageCounts((leagueUsageCountsData || []) as LeagueUsageCount[])
     } catch (error) {
       console.error('Chyba pri načítaní edit dát:', error)
       notifyError('Nepodarilo sa načítať dáta tiketu')

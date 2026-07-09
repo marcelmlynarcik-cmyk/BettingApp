@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { User, Sport, League } from '@/lib/types'
+import type { User, Sport, League, LeagueUsageCount } from '@/lib/types'
 import { notifyError, notifySuccess } from '@/lib/notifications'
+import { orderLeaguesByPopularity } from '@/lib/league-popularity'
 import {
   buildProbabilityIndex,
   estimatePredictionProbability,
@@ -17,6 +18,7 @@ interface AddTicketFormProps {
   users: User[]
   sports: Sport[]
   leagues: League[]
+  leagueUsageCounts: LeagueUsageCount[]
   currentBankroll: number
   onClose: () => void
 }
@@ -167,7 +169,7 @@ function buildTicketsFromUserRows(
     .map((ticket, index) => ({ ...ticket, rank: index + 1 }))
 }
 
-export function AddTicketForm({ users, sports, leagues, currentBankroll, onClose }: AddTicketFormProps) {
+export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, currentBankroll, onClose }: AddTicketFormProps) {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [mode, setMode] = useState<'single' | 'multi'>('single')
@@ -338,9 +340,7 @@ export function AddTicketForm({ users, sports, leagues, currentBankroll, onClose
   }, [])
 
   const getLeaguesForSport = (sportId: string) => {
-    return leagues
-      .filter((league) => league.sport_id === sportId)
-      .sort((a, b) => a.name.localeCompare(b.name, 'sk', { sensitivity: 'base' }))
+    return orderLeaguesByPopularity(leagues, sportId, leagueUsageCounts)
   }
 
   const statsMap = useMemo(() => buildProbabilityIndex(historicalPredictions), [historicalPredictions])

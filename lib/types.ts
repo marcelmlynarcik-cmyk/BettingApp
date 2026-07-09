@@ -19,6 +19,12 @@ export interface League {
   sport?: Sport
 }
 
+export interface LeagueUsageCount {
+  sport_id: string
+  league_id: string
+  count: number
+}
+
 export interface Ticket {
   id: string
   date: string
