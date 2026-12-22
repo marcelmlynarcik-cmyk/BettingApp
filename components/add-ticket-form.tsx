@@ -694,7 +694,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                         <select
                           value={prediction.user_id}
                           onChange={(e) => updateSinglePrediction(index, 'user_id', e.target.value)}
-                          className="w-full rounded-lg border border-border bg-white px-2 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                          className="w-full rounded-lg border border-border bg-white px-2 py-2 text-base pointer-fine:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
                         >
                           <option value="">Vybrať</option>
                           {orderedUsers.map((user) => (
@@ -712,7 +712,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                           value={prediction.odds}
                           onChange={(e) => updateSinglePrediction(index, 'odds', e.target.value)}
                           placeholder="1.80"
-                          className="w-full rounded-lg border border-border bg-white px-2 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                          className="w-full rounded-lg border border-border bg-white px-2 py-2 text-base pointer-fine:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
                         />
                       </div>
                       <div>
@@ -723,7 +723,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                             updateSinglePrediction(index, 'sport_id', e.target.value)
                             updateSinglePrediction(index, 'league_id', '')
                           }}
-                          className="w-full rounded-lg border border-border bg-white px-2 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                          className="w-full rounded-lg border border-border bg-white px-2 py-2 text-base pointer-fine:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
                         >
                           <option value="">Vybrať</option>
                           {sortedSports.map((sport) => (
@@ -737,7 +737,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                           value={prediction.league_id}
                           onChange={(e) => updateSinglePrediction(index, 'league_id', e.target.value)}
                           disabled={!prediction.sport_id}
-                          className="w-full rounded-lg border border-border bg-white px-2 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all disabled:opacity-50"
+                          className="w-full rounded-lg border border-border bg-white px-2 py-2 text-base pointer-fine:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all disabled:opacity-50"
                         >
                           <option value="">Vybrať</option>
                           {getLeaguesForSport(prediction.sport_id).map((league) => (
@@ -790,7 +790,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                               value={row.odds}
                               onChange={(e) => updateMultiPrediction(user.id, rowIndex, 'odds', e.target.value)}
                               placeholder="1.80"
-                              className="w-full rounded-lg border border-border bg-white px-2 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                              className="w-full rounded-lg border border-border bg-white px-2 py-2 text-base pointer-fine:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
                             />
                           </div>
                           <div>
@@ -801,7 +801,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                                 updateMultiPrediction(user.id, rowIndex, 'sport_id', e.target.value)
                                 updateMultiPrediction(user.id, rowIndex, 'league_id', '')
                               }}
-                              className="w-full rounded-lg border border-border bg-white px-2 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                              className="w-full rounded-lg border border-border bg-white px-2 py-2 text-base pointer-fine:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all"
                             >
                               <option value="">Vybrať</option>
                               {sortedSports.map((sport) => (
@@ -815,7 +815,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                               value={row.league_id}
                               onChange={(e) => updateMultiPrediction(user.id, rowIndex, 'league_id', e.target.value)}
                               disabled={!row.sport_id}
-                              className="w-full rounded-lg border border-border bg-white px-2 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all disabled:opacity-50"
+                              className="w-full rounded-lg border border-border bg-white px-2 py-2 text-base pointer-fine:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary transition-all disabled:opacity-50"
                             >
                               <option value="">Vybrať</option>
                               {getLeaguesForSport(row.sport_id).map((league) => (
@@ -875,7 +875,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                             })
                           }
                           placeholder={String(suggestedMultiTicketStakes[ticketIndex] ?? 0)}
-                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-[11px] font-semibold text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-base pointer-fine:text-[11px] font-semibold text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-300"
                         />
                       </div>
                       <div className="mt-2">
@@ -893,7 +893,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                             })
                           }
                           placeholder="https://..."
-                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-[11px] font-semibold text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-base pointer-fine:text-[11px] font-semibold text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-400"
                         />
                       </div>
                     </div>
