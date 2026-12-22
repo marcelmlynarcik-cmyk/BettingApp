@@ -171,6 +171,17 @@ function buildTicketsFromUserRows(
 
 export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, currentBankroll, onClose }: AddTicketFormProps) {
   const router = useRouter()
+
+  // Keep the page behind the ticket sheet still while the keyboard is open.
+  useEffect(() => {
+    const root = document.documentElement
+    const previousOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => {
+      root.style.overflow = previousOverflow
+    }
+  }, [])
+
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [mode, setMode] = useState<'single' | 'multi'>('single')
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
@@ -559,8 +570,8 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
   const singlePossibleWin = singleStakeForPreview * singleCombinedOdds
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 backdrop-blur-sm md:items-center">
-      <div className="relative max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-border bg-card p-4 md:max-w-3xl md:rounded-xl md:p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden touch-pan-y touch-pinch-zoom bg-background/80 backdrop-blur-sm md:items-center">
+      <div className="relative max-h-[90vh] w-full min-w-0 max-w-full overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y touch-pinch-zoom rounded-t-2xl border border-border bg-card p-4 md:max-w-3xl md:rounded-xl md:p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-black text-black md:text-xl uppercase tracking-tight">Pridať nový tiket</h2>
@@ -599,7 +610,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-black">
+        <form onSubmit={handleSubmit} className="space-y-4 text-black [&_input]:min-w-0 [&_select]:min-w-0 [&_select]:max-w-full">
           <div className={`grid gap-3 ${mode === 'multi' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`}>
             <div>
               <label className="block text-xs font-black uppercase tracking-widest text-muted-foreground">Dátum</label>
