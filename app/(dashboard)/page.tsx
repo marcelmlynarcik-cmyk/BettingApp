@@ -1,3 +1,4 @@
+import { ticketSummary, predictionSummary } from '@/lib/dashboard-rows'
 import { format } from 'date-fns'
 import Link from 'next/link'
 import {
@@ -206,15 +207,13 @@ async function getDashboardData(): Promise<DashboardData> {
   const recentPredictionsStartKey = toDateKey(recentPredictionsStart)
 
   const [
-    { data: allTickets },
+    allTickets,
     { data: users },
     { data: recentTicketsData },
-    { data: closedPredictions },
-    { data: monthlyPredictions },
-    { data: recentPerformancePredictions },
+    predictions,
     { data: financeTransactions },
   ] = await Promise.all([
-    supabase.from('tickets').select('*, predictions(*)'),
+    ticketSummary(),
     supabase.from('users').select('*'),
     supabase
       .from('tickets')
@@ -230,26 +229,16 @@ async function getDashboardData(): Promise<DashboardData> {
       .or(`status.eq.pending,date.eq.${todayKey}`)
       .order('created_at', { ascending: false })
       .limit(6),
-    supabase
-      .from('predictions')
-      .select('user_id, sport_id, league_id, odds, result')
-      .in('result', ['OK', 'NOK']),
-    supabase
-      .from('predictions')
-      .select('*')
-      .gte('tip_date', firstDay)
-      .lte('tip_date', lastDay),
-    supabase
-      .from('predictions')
-      .select('user_id, result, tip_date')
-      .gte('tip_date', recentPredictionsStartKey)
-      .lte('tip_date', todayKey),
+    predictionSummary(),
     supabase
       .from('finance_transactions')
       .select('amount, date, type')
       .in('type', ['deposit', 'withdraw']),
   ])
 
+  const closedPredictions = predictions.filter(p => p.result === 'OK' || p.result === 'NOK')
+  const monthlyPredictions = predictions.filter(p => p.tip_date >= firstDay && p.tip_date <= lastDay)
+  const recentPerformancePredictions = predictions.filter(p => p.tip_date >= recentPredictionsStartKey && p.tip_date <= todayKey)
   const allTicketsSafe = (allTickets || []) as TicketType[]
   const safeUsers = (users || []) as UserRecord[]
   const safeMonthlyPredictions = (monthlyPredictions || []) as PredictionRecord[]

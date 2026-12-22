@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useTransition, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { TicketCard } from '@/components/TicketCard'
 import { AddTicketForm } from '@/components/add-ticket-form'
 import type { Ticket, Prediction, User, Sport, League, LeagueUsageCount } from '@/lib/types'
@@ -8,6 +9,11 @@ import { SportsLeaguesManager } from '@/components/sports-leagues-manager'
 import { ArrowRight, Flame, Plus, Sparkles } from 'lucide-react'
 
 interface TicketsPageClientProps {
+  stats: { total: number; pending: number; won: number; lost: number }
+  statsMap: Map<string, { wins: number; total: number }>
+  statusFilter: string
+  currentPage: number
+  totalPages: number
   tickets: (Ticket & { predictions: (Prediction & { user?: User; sport?: Sport; league?: League })[] })[]
   users: User[]
   sports: Sport[]
@@ -17,7 +23,7 @@ interface TicketsPageClientProps {
 }
 
 export function TicketsPageClient({
-  tickets,
+  tickets, stats, statsMap, statusFilter, currentPage, totalPages,
   users,
   sports,
   leagues,
@@ -25,34 +31,20 @@ export function TicketsPageClient({
   currentBankroll,
 }: TicketsPageClientProps) {
   const [showAddForm, setShowAddForm] = useState(false)
-  const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [page, setPage] = useState(1)
+  const router = useRouter()
+  const [loading, startTransition] = useTransition()
+  const navigate = (status: string, page = 1) => {
+    if (loading) return
+    if (status === statusFilter && page === currentPage) {
+      listTopRef.current?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    startTransition(() => {
+      router.replace(`/tickets?status=${status}&page=${page}`, { scroll: false })
+    })
+  }
   const listTopRef = useRef<HTMLDivElement>(null)
   const hasMountedRef = useRef(false)
-  const PAGE_SIZE = 10
-
-  const filteredTickets = useMemo(() => {
-    const filtered = tickets.filter((ticket) => {
-      if (statusFilter === 'all') return true
-      return ticket.status === statusFilter
-    })
-
-    return filtered.sort((a, b) => {
-      const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime()
-      if (dateDiff !== 0) return dateDiff
-
-      const createdDiff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      if (createdDiff !== 0) return createdDiff
-
-      return b.id.localeCompare(a.id)
-    })
-  }, [tickets, statusFilter])
-
-  const totalPages = Math.max(1, Math.ceil(filteredTickets.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const pageStart = (currentPage - 1) * PAGE_SIZE
-  const paginatedTickets = filteredTickets.slice(pageStart, pageStart + PAGE_SIZE)
-
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true
@@ -61,15 +53,9 @@ export function TicketsPageClient({
     listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [currentPage, statusFilter])
 
-  const stats = {
-    total: tickets.length,
-    pending: tickets.filter((t) => t.status === 'pending').length,
-    won: tickets.filter((t) => t.status === 'win').length,
-    lost: tickets.filter((t) => t.status === 'loss').length,
-  }
-
   return (
-    <div className="relative mx-auto max-w-5xl space-y-6">
+    <div className="relative mx-auto max-w-5xl space-y-6 [&_button:enabled:active]:scale-95">
+      {loading && <div role="status" className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white">Načítavam tikety…</div>}
       <div className="pointer-events-none absolute inset-x-6 top-6 -z-10 h-56 rounded-full bg-amber-300/15 blur-3xl" />
       <div className="pointer-events-none absolute right-0 top-72 -z-10 h-64 w-64 rounded-full bg-orange-300/15 blur-3xl" />
 
@@ -107,10 +93,7 @@ export function TicketsPageClient({
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={() => {
-                    setStatusFilter('pending')
-                    setPage(1)
-                  }}
+                  disabled={loading} onClick={() => navigate('pending')}
                   className="inline-flex items-center justify-between rounded-2xl border border-amber-300/30 bg-amber-50/80 px-4 py-3 text-sm font-semibold text-amber-700 shadow-sm transition-transform hover:-translate-y-0.5"
                 >
                   <span className="inline-flex items-center gap-2">
@@ -141,10 +124,7 @@ export function TicketsPageClient({
       <div className="rounded-[24px] border border-border/70 bg-gradient-to-br from-amber-50/80 via-card to-orange-50/70 p-3 shadow-sm">
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
         <button
-          onClick={() => {
-            setStatusFilter('all')
-            setPage(1)
-          }}
+          disabled={loading} onClick={() => navigate('all')}
           className={`shrink-0 rounded-xl px-5 py-2 text-xs font-black uppercase tracking-widest transition-all ${
             statusFilter === 'all'
               ? 'border border-border/70 bg-white/85 text-card-foreground shadow-sm'
@@ -154,10 +134,7 @@ export function TicketsPageClient({
           Všetky ({stats.total})
         </button>
         <button
-          onClick={() => {
-            setStatusFilter('pending')
-            setPage(1)
-          }}
+          disabled={loading} onClick={() => navigate('pending')}
           className={`shrink-0 rounded-xl px-5 py-2 text-xs font-black uppercase tracking-widest transition-all ${
             statusFilter === 'pending'
               ? 'border border-amber-400/20 bg-amber-100/80 text-amber-700 shadow-sm'
@@ -167,10 +144,7 @@ export function TicketsPageClient({
           Čakajúce ({stats.pending})
         </button>
         <button
-          onClick={() => {
-            setStatusFilter('win')
-            setPage(1)
-          }}
+          disabled={loading} onClick={() => navigate('win')}
           className={`shrink-0 rounded-xl px-5 py-2 text-xs font-black uppercase tracking-widest transition-all ${
             statusFilter === 'win'
               ? 'border border-emerald-400/20 bg-emerald-100/80 text-emerald-700 shadow-sm'
@@ -180,10 +154,7 @@ export function TicketsPageClient({
           Výherné ({stats.won})
         </button>
         <button
-          onClick={() => {
-            setStatusFilter('loss')
-            setPage(1)
-          }}
+          disabled={loading} onClick={() => navigate('loss')}
           className={`shrink-0 rounded-xl px-5 py-2 text-xs font-black uppercase tracking-widest transition-all ${
             statusFilter === 'loss'
               ? 'border border-rose-400/20 bg-rose-100/80 text-rose-700 shadow-sm'
@@ -196,12 +167,12 @@ export function TicketsPageClient({
       </div>
 
       <div ref={listTopRef} className="grid gap-3">
-        {filteredTickets.length === 0 ? (
+        {tickets.length === 0 ? (
           <div className="rounded-[24px] border border-dashed border-border/70 bg-white/70 p-12 text-center font-medium text-muted-foreground shadow-sm backdrop-blur">
             V tejto kategórii zatiaľ nemáš žiadne tikety.
           </div>
         ) : (
-          paginatedTickets.map((ticket) => (
+          tickets.map((ticket) => (
             <TicketCard
               key={ticket.id}
               ticket={ticket}
@@ -212,22 +183,22 @@ export function TicketsPageClient({
         )}
       </div>
 
-      {filteredTickets.length > PAGE_SIZE && (
+      {totalPages > 1 && (
         <div className="flex items-center justify-between rounded-[22px] border border-border/70 bg-white/75 px-3 py-2 shadow-sm backdrop-blur">
           <p className="text-xs font-medium text-muted-foreground">
             Strana {currentPage} z {totalPages}
           </p>
           <div className="flex gap-2">
             <button
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
+              onClick={() => navigate(statusFilter, currentPage - 1)}
+              disabled={loading || currentPage === 1}
               className="rounded-xl border border-border/70 bg-white/85 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-card-foreground disabled:opacity-40"
             >
               Predchádzajúca
             </button>
             <button
-              onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
-              disabled={currentPage === totalPages}
+              onClick={() => navigate(statusFilter, currentPage + 1)}
+              disabled={loading || currentPage === totalPages}
               className="rounded-xl border border-border/70 bg-white/85 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-card-foreground disabled:opacity-40"
             >
               Ďalšia
@@ -238,6 +209,7 @@ export function TicketsPageClient({
 
       {showAddForm && (
         <AddTicketForm
+          statsMap={statsMap}
           users={users}
           sports={sports}
           leagues={leagues}

@@ -1,20 +1,19 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { User, Sport, League, LeagueUsageCount } from '@/lib/types'
 import { notifyError, notifySuccess } from '@/lib/notifications'
 import { orderLeaguesByPopularity } from '@/lib/league-popularity'
 import {
-  buildProbabilityIndex,
   estimatePredictionProbability,
   estimateTicketProbability,
-  type ClosedPredictionRecord,
   type TicketPredictionLike,
 } from '@/lib/ticket-probability'
 import { X } from 'lucide-react'
 
 interface AddTicketFormProps {
+  statsMap: StatsMap
   users: User[]
   sports: Sport[]
   leagues: League[]
@@ -169,7 +168,7 @@ function buildTicketsFromUserRows(
     .map((ticket, index) => ({ ...ticket, rank: index + 1 }))
 }
 
-export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, currentBankroll, onClose }: AddTicketFormProps) {
+export function AddTicketForm({ statsMap, users, sports, leagues, leagueUsageCounts, currentBankroll, onClose }: AddTicketFormProps) {
   const router = useRouter()
 
   // Keep the page behind the ticket sheet still while the keyboard is open.
@@ -191,8 +190,6 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
   const [ticketCount, setTicketCount] = useState('3')
   const [multiTicketUrls, setMultiTicketUrls] = useState<string[]>([])
   const [multiTicketStakeInputs, setMultiTicketStakeInputs] = useState<string[]>([])
-  const [historicalPredictions, setHistoricalPredictions] = useState<ClosedPredictionRecord[]>([])
-  const [statsLoaded, setStatsLoaded] = useState(false)
 
   const defaultSingleRows = useMemo(
     () =>
@@ -309,52 +306,10 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
     )
   }, [parsedTicketCount, suggestedMultiTicketStakes])
 
-  useEffect(() => {
-    let isActive = true
-
-    const loadHistoricalPredictions = async () => {
-      try {
-        const response = await fetch('/api/predictions/history')
-        const payload = await response.json().catch(() => null)
-
-        if (!isActive) return
-
-        if (!response.ok) {
-          throw new Error(payload?.error || 'Prediction history load failed')
-        }
-
-        const safeRows = (payload?.predictions || [])
-          .map((row: Partial<ClosedPredictionRecord>) => ({
-            user_id: String(row.user_id || ''),
-            sport_id: row.sport_id ? String(row.sport_id) : null,
-            league_id: row.league_id ? String(row.league_id) : null,
-            odds: Number(row.odds || 0),
-            result: row.result as 'OK' | 'NOK',
-          }))
-          .filter((row: ClosedPredictionRecord) => row.user_id && row.odds > 0)
-
-        setHistoricalPredictions(safeRows)
-      } catch (error) {
-        if (!isActive) return
-        console.error('Error fetching historical predictions:', error)
-      } finally {
-        if (isActive) {
-          setStatsLoaded(true)
-        }
-      }
-    }
-
-    loadHistoricalPredictions()
-    return () => {
-      isActive = false
-    }
-  }, [])
-
   const getLeaguesForSport = (sportId: string) => {
     return orderLeaguesByPopularity(leagues, sportId, leagueUsageCounts)
   }
 
-  const statsMap = useMemo(() => buildProbabilityIndex(historicalPredictions), [historicalPredictions])
 
   const updateSinglePrediction = (index: number, field: keyof PredictionInput, value: string) => {
     setSinglePredictions((prev) => {
@@ -439,6 +394,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
     url: string | null,
   ) => {
     const response = await fetch('/api/tickets', {
+      signal: AbortSignal.timeout(30000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -464,23 +420,43 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
     }
   }
 
+  const submitting = useRef(false)
+  const confirmed = useRef(0)
+  const [partial, setPartial] = useState(false)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
+    if (submitting.current || partial) return
+    submitting.current = true
     setIsSubmitting(true)
+    confirmed.current = 0
+    try {
+      await submitTickets()
+    } catch {
+      if (confirmed.current) {
+        setPartial(true)
+        router.refresh()
+      }
+      notifyError(`Potvrdené tikety: ${confirmed.current}. Spojenie zlyhalo. Pred ďalším podaním skontroluj zoznam tiketov.`)
+    } finally {
+      submitting.current = false
+      setIsSubmitting(false)
+    }
+  }
+
+  const submitTickets = async () => {
 
     if (mode === 'single') {
       const stakeNum = Math.floor(Number.parseFloat(stake))
 
       if (!Number.isFinite(stakeNum) || stakeNum <= 0) {
         notifyError('Zadaj platný vklad')
-        setIsSubmitting(false)
         return
       }
 
       if (!singleIsComplete) {
         notifyError('Pri jednom tikete musia byť vyplnené presne 3 zápasy')
-        setIsSubmitting(false)
         return
       }
 
@@ -490,6 +466,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
 
       if (!result.ok) {
         notifyError('Tiket sa nepodarilo vytvoriť')
+        return
       } else if (result.financeWarning) {
         notifyError('Tiket vytvorený, ale bez finančného záznamu')
       } else {
@@ -502,7 +479,6 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
         )
       }
 
-      setIsSubmitting(false)
       router.refresh()
       onClose()
       return
@@ -510,13 +486,11 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
 
     if (!canGenerateAllMultiTickets) {
       notifyError('Vyplň pre každého tipéra všetky riadky (šport, liga, kurz), aby sa dali vytvoriť tikety')
-      setIsSubmitting(false)
       return
     }
 
     if (multiTicketStakes.length < multiTickets.length || multiTicketStakes.some((value) => value <= 0)) {
       notifyError('Skontroluj vklady na tiketoch. Každý vklad musí byť väčší ako 0 Kč.')
-      setIsSubmitting(false)
       return
     }
 
@@ -540,15 +514,24 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
 
       if (result.ok) {
         successCount += 1
+        confirmed.current = successCount
         totalPossibleWin += result.ticket ? Number(result.ticket.possible_win || 0) : 0
         if (result.financeWarning) financeWarningCount += 1
+      } else {
+        break
       }
     }
 
-    setIsSubmitting(false)
 
     if (successCount === 0) {
       notifyError('Nepodarilo sa podať žiadny tiket')
+      return
+    }
+
+    if (successCount < multiTickets.length) {
+      setPartial(true)
+      notifyError(`Podaných ${successCount} z ${multiTickets.length}. Pred ďalším podaním skontroluj zoznam tiketov.`)
+      router.refresh()
       return
     }
 
@@ -578,7 +561,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
             <p className="text-sm text-muted-foreground font-medium">1 tiket fixne 3 zápasy alebo automatické podanie viacerých tiketov</p>
           </div>
           <button
-            onClick={onClose}
+            disabled={isSubmitting} onClick={onClose}
             className="rounded-full p-2 text-muted-foreground hover:bg-secondary transition-colors"
           >
             <X className="h-5 w-5" />
@@ -588,7 +571,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
         <div className="mb-4 grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => setMode('single')}
+            disabled={isSubmitting || partial} onClick={() => setMode('single')}
             className={`rounded-lg px-3 py-2 text-xs font-black uppercase tracking-wider transition-all ${
               mode === 'single'
                 ? 'border border-emerald-300 bg-emerald-500/10 text-emerald-800'
@@ -599,7 +582,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
           </button>
           <button
             type="button"
-            onClick={() => setMode('multi')}
+            disabled={isSubmitting || partial} onClick={() => setMode('multi')}
             className={`rounded-lg px-3 py-2 text-xs font-black uppercase tracking-wider transition-all ${
               mode === 'multi'
                 ? 'border border-emerald-300 bg-emerald-500/10 text-emerald-800'
@@ -610,7 +593,8 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-black [&_input]:min-w-0 [&_select]:min-w-0 [&_select]:max-w-full">
+        <form aria-busy={isSubmitting} onSubmit={handleSubmit} className="space-y-4 text-black [&_input]:min-w-0 [&_select]:min-w-0 [&_select]:max-w-full">
+          <fieldset disabled={isSubmitting || partial} className="min-w-0 space-y-4">
           <div className={`grid gap-3 ${mode === 'multi' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`}>
             <div>
               <label className="block text-xs font-black uppercase tracking-widest text-muted-foreground">Dátum</label>
@@ -759,9 +743,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                     </div>
 
                     <div className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
-                      {!statsLoaded ? (
-                        <p className="text-[11px] font-semibold text-emerald-800/80">Načítavam tipérske štatistiky...</p>
-                      ) : estimate ? (
+                      {estimate ? (
                         <>
                           <p className="text-[11px] font-black uppercase tracking-wide text-emerald-800">Šanca úspechu tipu: {toPercent(estimate.probability)}</p>
                           <p className="mt-0.5 text-[11px] font-medium text-emerald-900/80">Model: {estimate.sourceLabel} • vzorka {estimate.sampleSize}</p>
@@ -924,6 +906,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
             </div>
           )}
 
+          </fieldset>
           <div className="sticky bottom-0 -mx-4 border-t border-border bg-card px-4 pt-4 md:relative md:mx-0 md:border-0 md:px-0 md:pt-0">
             {mode === 'single' ? (
               <div className="rounded-xl bg-black p-4 shadow-xl">
@@ -940,7 +923,7 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
                 <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-800 pt-2">
                   <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Šanca tiketu</span>
                   <span className="max-w-[62%] break-all text-right text-sm font-black leading-tight text-cyan-300 md:text-base">
-                    {!statsLoaded ? 'Načítavam...' : singleTicketProbability === null ? 'Nedostatok dát' : toPercent(singleTicketProbability)}
+                    {singleTicketProbability === null ? 'Nedostatok dát' : toPercent(singleTicketProbability)}
                   </span>
                 </div>
               </div>
@@ -949,17 +932,17 @@ export function AddTicketForm({ users, sports, leagues, leagueUsageCounts, curre
             <div className="mt-4 flex gap-3 pb-2">
               <button
                 type="button"
-                onClick={onClose}
+                disabled={isSubmitting} onClick={onClose}
                 className="flex-1 rounded-xl border border-border bg-secondary px-4 py-3 text-xs font-black uppercase tracking-widest text-muted-foreground hover:bg-slate-200 transition-all active:scale-95"
               >
                 Zrušiť
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || (mode === 'multi' && !canGenerateAllMultiTickets) || (mode === 'single' && !singleIsComplete)}
+                disabled={partial || isSubmitting || (mode === 'multi' && !canGenerateAllMultiTickets) || (mode === 'single' && !singleIsComplete)}
                 className="flex-1 rounded-xl bg-emerald-500 px-4 py-3 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 transition-all active:scale-95 disabled:opacity-50"
               >
-                {isSubmitting ? 'Podávam...' : mode === 'single' ? 'Podať tiket' : 'Podať tikety'}
+                {partial ? 'Čiastočne podané' : isSubmitting ? 'Podávam...' : mode === 'single' ? 'Podať tiket' : 'Podať tikety'}
               </button>
             </div>
           </div>
