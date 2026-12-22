@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
@@ -5,6 +6,7 @@ import {
   monthlyReportRecipients,
   renderMonthlyReportHtml,
   sendMonthlyReport,
+  validateDelivery,
 } from '@/lib/monthly-report'
 import { sendPushToAllUsersSafe } from '@/lib/push-notifications'
 
@@ -13,7 +15,7 @@ export const dynamic = 'force-dynamic'
 
 function isAuthorized(request: Request) {
   const secret = process.env.CRON_SECRET
-  if (!secret) return true
+  if (!secret) return false
 
   const url = new URL(request.url)
   const authHeader = request.headers.get('authorization')
@@ -34,6 +36,7 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url)
     const month = monthFromRequest(request)
+    if (url.searchParams.has('month') && !month) return NextResponse.json({error:'Invalid month'}, {status:400})
     const dryRun = url.searchParams.get('send') !== '1'
 
     if (dryRun) {
@@ -46,7 +49,8 @@ export async function GET(request: Request) {
           dryRun: true,
           month: data.monthKey,
           recipients: monthlyReportRecipients(),
-          breakfastLoser: data.breakfastLoser,
+          breakfastLoser: data.breakfastLoser?.name,
+          issues: data.issues,
           html,
         })
       }
@@ -62,36 +66,29 @@ export async function GET(request: Request) {
     const eventKey = `monthly-report:${data.monthKey}`
     const supabase = createAdminClient()
 
-    const { data: existingEvent } = await supabase
-      .from('push_notification_events')
-      .select('event_key, sent_at')
-      .eq('event_type', 'monthly-report-email')
-      .eq('event_key', eventKey)
-      .maybeSingle()
-
-    if (existingEvent && url.searchParams.get('force') !== '1') {
-      return NextResponse.json({
-        ok: true,
-        skipped: true,
-        reason: 'Report was already sent',
-        month: data.monthKey,
-        eventKey,
-      })
+    const { data: existing, error } = await supabase.from('push_notification_events')
+      .select('id, sent_at').eq('event_type', 'monthly-report-email').eq('event_key', eventKey).limit(1)
+    if (error) throw error
+    if (existing?.length) {
+      return NextResponse.json({ skipped: true, month: data.monthKey, confirmed: Boolean(existing[0].sent_at) })
     }
 
-    const result = await sendMonthlyReport(data.monthKey)
-
-    await supabase.from('push_notification_events').insert({
-      auth_user_id: null,
-      event_type: 'monthly-report-email',
-      event_key: eventKey,
-      payload: {
-        month: result.data.monthKey,
-        recipients: result.recipients,
-        breakfastLoser: result.data.breakfastLoser?.name || null,
-      },
-      sent_at: new Date().toISOString(),
+    validateDelivery(data)
+    // The existing unique index excludes null auth_user_id. Claim the UUID primary key
+    // before SMTP, retaining an unconfirmed claim if delivery becomes ambiguous.
+    const id = createHash('sha256').update(eventKey).digest('hex').slice(0, 32)
+    const claim = await supabase.from('push_notification_events').insert({
+      id, auth_user_id: null, event_type: 'monthly-report-email', event_key: eventKey,
+      payload: { month: data.monthKey, state: 'reserved' }, sent_at: null,
     })
+    if (claim.error?.code === '23505') return NextResponse.json({ skipped: true, month: data.monthKey })
+    if (claim.error) throw claim.error
+    const result = await sendMonthlyReport(data)
+    const receipt = await supabase.from('push_notification_events').update({
+      payload: { month: data.monthKey, state: 'sent', recipients: result.recipients, breakfastLoser: data.breakfastLoser?.name || null },
+      sent_at: new Date().toISOString(),
+    }).eq('id', id).select('id').single()
+    if (receipt.error) throw receipt.error
 
     await sendPushToAllUsersSafe({
       type: 'monthly_summary',
@@ -101,7 +98,7 @@ export async function GET(request: Request) {
         body: result.data.breakfastLoser
           ? `${result.data.monthLabel}: raňajky platí ${result.data.breakfastLoser.name}`
           : `${result.data.monthLabel}: report bol odoslaný`,
-        url: '/statistics',
+        url: `/reports/${data.monthKey}`,
         tag: `monthly-summary:${data.monthKey}`,
       },
     })
@@ -111,7 +108,7 @@ export async function GET(request: Request) {
       sent: true,
       month: result.data.monthKey,
       recipients: result.recipients,
-      breakfastLoser: result.data.breakfastLoser,
+      breakfastLoser: data.breakfastLoser?.name,
     })
   } catch (error) {
     console.error('Monthly report failed:', error)

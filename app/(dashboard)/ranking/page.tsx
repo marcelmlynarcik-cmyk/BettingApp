@@ -1,3 +1,4 @@
+import { group, scoredTips, standings } from '@/lib/monthly-ranking'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { cn } from '@/lib/utils'
 import {
@@ -334,14 +335,14 @@ async function getRankingData() {
       supabase
         .from('tickets')
         .select('id, stake, date, status, payout')
-        .order('date', { ascending: true })
+        .order('date', { ascending: true }).order('id')
         .range(from, to),
     ),
     fetchAllRows<PredictionRecord>((from, to) =>
       supabase
         .from('predictions')
         .select('id, user_id, ticket_id, odds, result, tip_date, created_at, sport:sports(name), league:leagues(name)')
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: true }).order('id')
         .range(from, to),
     ),
   ])
@@ -403,86 +404,21 @@ async function getRankingData() {
     }
   })
 
-  const monthlyByUser = completedPredictions.reduce((acc, pred) => {
-    const dateValue = getPredictionDate(pred, ticketById)
-    if (!dateValue) return acc
-
-    const key = `${toMonthKey(dateValue)}__${pred.user_id}`
-    const odds = parseOdds(pred.odds)
-    const ticketStake = pred.ticket_id ? Number(ticketById.get(pred.ticket_id)?.stake || 0) : 0
-    const legs = pred.ticket_id ? predictionCountByTicket[pred.ticket_id] || 0 : 0
-    const stakeShare = legs > 0 ? ticketStake / legs : 0
-
-    if (!acc[key]) {
-      acc[key] = {
-        monthKey: toMonthKey(dateValue),
-        userId: pred.user_id,
-        okTips: 0,
-        oddsSum: 0,
-        oddsCount: 0,
-        totalStake: 0,
-        totalWins: 0,
-      }
-    }
-
-    acc[key].oddsSum += odds
-    acc[key].oddsCount += 1
-    acc[key].totalStake += stakeShare
-
-    if (normalizeResult(pred.result) === 'OK') {
-      acc[key].okTips += 1
-      acc[key].totalWins += odds * stakeShare
-    }
-
-    return acc
-  }, {} as Record<string, { monthKey: string; userId: string; okTips: number; oddsSum: number; oddsCount: number; totalStake: number; totalWins: number }>)
-
-  const monthlyPerformanceByMonth = Object.values(monthlyByUser).reduce((acc, entry) => {
-    const avgOdds = entry.oddsCount > 0 ? entry.oddsSum / entry.oddsCount : 0
-    const netProfit = entry.totalWins - entry.totalStake
-    const yieldValue = entry.totalStake > 0 ? (netProfit / entry.totalStake) * 100 : 0
-    const userName = safeUsers.find((u) => u.id === entry.userId)?.name || 'Neznámy tipér'
-
-    if (!acc[entry.monthKey]) acc[entry.monthKey] = []
-
-    acc[entry.monthKey].push({
-      rank: 0,
-      userName,
-      okTips: entry.okTips,
-      yield: yieldValue,
-      avgOdds,
-    })
-
-    return acc
-  }, {} as Record<string, MonthlyPerformanceRankItem[]>)
-
-  const monthlyWinners = Object.entries(monthlyPerformanceByMonth).reduce((acc, [monthKey, entries]) => {
-    const ranking = entries
-      .sort((a, b) => {
-        if (b.okTips !== a.okTips) return b.okTips - a.okTips
-        if (b.yield !== a.yield) return b.yield - a.yield
-        return b.avgOdds - a.avgOdds
-      })
-      .map((entry, index) => ({
-        ...entry,
-        rank: index + 1,
-      }))
-
+  const monthlyWinners: Record<string, MonthlyPerformanceWinner> = {}
+  const months = group(scoredTips(safeTickets, safePredictions), p => p.month)
+  for (const [monthKey, rows] of months) {
+    if (!monthKey) continue
+    const ranking = standings(rows).map(({ id, rank, okTips, yield: value, avgOdds }) => ({
+      userName: safeUsers.find(u => u.id === id)?.name || 'Neznámy tipér',
+      rank, okTips, yield: value, avgOdds,
+    }))
     const winner = ranking[0]
-    if (!winner) return acc
-
-    acc[monthKey] = {
-      monthKey,
-      monthLabel: monthLabel(monthKey),
-      userName: winner.userName,
-      okTips: winner.okTips,
-      yield: winner.yield,
-      avgOdds: winner.avgOdds,
-      ranking,
+    monthlyWinners[monthKey] = {
+      monthKey, monthLabel: monthLabel(monthKey), ranking,
+      userName: ranking.filter(r => r.rank === 1).map(r => r.userName).join(' / '),
+      okTips: winner.okTips, yield: winner.yield, avgOdds: winner.avgOdds,
     }
-
-    return acc
-  }, {} as Record<string, MonthlyPerformanceWinner>)
+  }
 
   const successfulPredictions = completedPredictions.filter((p) => normalizeResult(p.result) === 'OK')
 
