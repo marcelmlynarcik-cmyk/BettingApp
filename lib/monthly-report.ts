@@ -1,5 +1,4 @@
 import { group, metrics, scoredTips, standings } from './monthly-ranking'
-import { getAppOrigin } from './app-url'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendSmtpMail } from '@/lib/smtp-mailer'
 
@@ -289,21 +288,17 @@ export function reportBody(d: Report) {
   return (d.issues.length ? note('Kontrola údajov: '+d.issues.join(', ')) : '') + summary(d) + details(d)
 }
 
-const reportUrl = (d:Report) => getAppOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL : 'https://betting-app-flax.vercel.app') + '/reports/' + d.monthKey
 
 export function renderMonthlyReportHtml(d:Report) {
   return `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BettingApp · ${d.monthLabel}</title></head>
 <body style="margin:0;background:#edf2f6;font:15px/1.5 Arial,sans-serif;color:#142e40">
 <div style="max-width:580px;margin:auto;background:white;padding:16px">
 ${summary(d)}
-<a href="${escape(reportUrl(d))}" style="display:block;text-align:center;padding:15px;background:#096953;color:white;font-weight:bold;text-decoration:none;border-radius:10px">Otvoriť podrobný report</a>
-${note('Po prihlásení nájdete v aplikácii individuálne štatistiky, ligy, športy a rekordy.')}
 </div></body></html>`.replace(/></g, '>\r\n<')
 }
 
 export function validateDelivery(d: Report) {
   if (d.issues.length) throw Error(d.issues.join(', '))
-  if (!reportUrl(d).startsWith('https://')) throw Error('Chýba adresa aplikácie')
   if (d.monthKey !== lastClosedMonth()) throw Error('Odoslať možno len posledný uzavretý mesiac')
 }
 
@@ -313,7 +308,7 @@ export async function sendMonthlyReport(data:Report) {
   const subject = `BettingApp · Mesačná analytika · ${data.monthLabel}`
   const text = [subject,signed(data.current.net)+' · ROI '+pct(data.current.roi),
     ...data.ranking.map(r=>`${r.rank}. ${r.name} — ${r.okTips} OK, výnos ${pct(r.yield)}`),
-    'Raňajky · '+(data.breakfastLoser?.name || 'bez rozhodnutia'), ...insight(data),reportUrl(data)].join('\n')
+    'Raňajky · '+(data.breakfastLoser?.name || 'bez rozhodnutia'), ...insight(data)].join('\n')
   await sendSmtpMail({ to: REPORT_RECIPIENTS, subject, html, text })
   return { data, recipients: REPORT_RECIPIENTS }
 }
